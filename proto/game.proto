@@ -1,0 +1,100 @@
+// game.proto
+// All the messages between the programs.
+//   Engine     : desktop. has the real game state
+//   GameMaster : the LLM game master. primary on laptop, backup on desktop
+//   Launcher   : small helper on the laptop, to start the primary GM for tests
+syntax = "proto3";
+package c3;
+
+service Engine {
+  // a GM want to be the active GM. engine give a new epoch + last checkpoint
+  rpc RegisterGM (RegisterRequest) returns (RegisterReply);
+  // was this request_id already done? if yes, return the old result
+  rpc Lookup (LookupRequest) returns (LookupReply);
+  // check the command with the rules and save the turn
+  rpc ApplyAction (ApplyRequest) returns (TurnResult);
+  // save the story text of a turn
+  rpc RecordNarration (NarrationRecord) returns (Ack);
+  // read the state (players use this)
+  rpc GetState (Empty) returns (StateReply);
+}
+
+message Empty {}
+message Ack { bool ok = 1; string error = 2; }
+
+message RegisterRequest { string gm_id = 1; }
+message RegisterReply {
+  int64 epoch = 1;
+  string state_json = 2;
+  int64 turn = 3;                     // last saved turn
+  repeated string recent_narrations = 4;
+}
+
+message LookupRequest { string request_id = 1; }
+message LookupReply {
+  bool found = 1;
+  TurnResult result = 2;
+  string narration = 3;               // empty if not saved yet
+}
+
+message ApplyRequest {
+  int64 epoch = 1;                    // epoch of the GM who send this
+  string request_id = 2;              // like "p1-7" = player p1, action 7
+  string player_id = 3;
+  string command_json = 4;            // like {"action":"attack","target":"goblin"}
+}
+
+message TurnResult {
+  bool ok = 1;                        // false = rules said no
+  int64 turn = 2;                     // 0 if not ok
+  string message = 3;                 // what happened, written by the rules code
+  string events_json = 4;             // same thing as data, for the validator
+  string state_json = 5;              // state after the turn
+  bool duplicate = 6;                 // true = old result from the dedup table
+}
+
+message NarrationRecord {
+  int64 epoch = 1;
+  int64 turn = 2;
+  string request_id = 3;
+  string text = 4;
+  string gm_id = 5;
+  int32 contradictions_first = 6;     // problems in the first LLM text
+  int32 contradictions_final = 7;     // problems in the text we sent
+  bool regenerated = 8;
+  bool fallback = 9;
+}
+
+message StateReply {
+  string state_json = 1;
+  int64 turn = 2;
+  bool game_over = 3;
+  int64 epoch = 4;
+}
+
+service GameMaster {
+  rpc SubmitAction (ActionRequest) returns (ActionReply);
+  rpc Ping (Empty) returns (PingReply);
+}
+
+message ActionRequest {
+  string request_id = 1;
+  string player_id = 2;
+  string text = 3;                    // normal text, like "I hit the goblin"
+}
+
+message ActionReply {
+  string status = 1;                  // OK, REJECTED or INVALID
+  int64 turn = 2;
+  string narration = 3;
+  bool duplicate = 4;
+  string served_by = 5;               // which GM answered
+}
+
+message PingReply { string gm_id = 1; bool active = 2; int64 epoch = 3; }
+
+service Launcher {
+  rpc StartGM (StartRequest) returns (Ack);
+  rpc StopGM (Empty) returns (Ack);
+}
+message StartRequest { repeated string args = 1; string log_file = 2; }
