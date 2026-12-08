@@ -82,6 +82,7 @@ def main():
     ap.add_argument("--max-attempts", type=int, default=6)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--log", default=None)
+    ap.add_argument("--human", action="store_true", help="play as a human")
     args = ap.parse_args()
 
     rng = random.Random(f"{args.seed}:{args.id}")
@@ -96,7 +97,12 @@ def main():
         if st.game_over or state["players"][args.id]["hp"] <= 0:
             print(f"[{args.id}] game over or dead, stop")
             break
-        text = choose(state, args.id, rng)
+        if args.human:
+            me = state["players"][args.id]
+            print(f"\n[{args.id}] HP {me['hp']}, Room {me['room']}, Items {me['items']}, Monsters {[m for m in state['monsters'].values() if m['room'] == me['room']]}")
+            text = input("What do you do? ")
+        else:
+            text = choose(state, args.id, rng)
         rid = f"{args.id}-{seq}"
         start = time.time()
         reply = None
