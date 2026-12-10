@@ -45,6 +45,8 @@ CONDITIONS = {
     "C_dedup_crash":  {"dedup": True,  "fail": CRASH_AFTER},
     "D_dedup_before": {"dedup": True,  "fail": CRASH_BEFORE},
     "E_fencing_hang": {"dedup": False, "fail": HANG},
+    # same as E, but run with the new gm_server.py (skip requests when the player is gone)
+    "F_fencing_fixed": {"dedup": False, "fail": HANG},
 }
 
 

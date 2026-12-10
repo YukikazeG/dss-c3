@@ -100,6 +100,9 @@ class GameMasterService(rpc.GameMasterServicer):
 
     def SubmitAction(self, request, context):
         with self.lock:
+            if not context.is_active():
+                self.log(f"{request.request_id}: the player is gone, skip this old request")
+                context.abort(grpc.StatusCode.CANCELLED, "the player is gone")
             try:
                 return self.handle(request)
             except grpc.RpcError as e:
