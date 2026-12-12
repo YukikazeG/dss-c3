@@ -6,3 +6,5 @@ results/
 game_pb2.py
 game_pb2_grpc.py
 *.tmp
+results backup/
+results backup/
