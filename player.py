@@ -99,7 +99,8 @@ def main():
             break
         if args.human:
             me = state["players"][args.id]
-            print(f"\n[{args.id}] HP {me['hp']}, Room {me['room']}, Items {me['items']}, Monsters {[m for m in state['monsters'].values() if m['room'] == me['room']]}")
+            here = [f"{name} {m['hp']}/{m['max_hp']} HP" for name, m in state["monsters"].items() if m["room"] == me["room"]]
+            print(f"\n[{args.id}] HP {me['hp']}, Room {me['room']}, Items {me['items']}, Monsters {here}")
             text = input("What do you do? ")
         else:
             text = choose(state, args.id, rng)
